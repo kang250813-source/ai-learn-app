@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AI 英语 & Ubuntu 命令 · 记忆训练</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column;}
+  h1{font-size:1.1rem;text-align:center;padding:12px;
+    background:linear-gradient(90deg,#38bdf8,#a78bfa);
+    -webkit-background-clip:text;background-clip:text;color:transparent;}
+
+  /* 顶部进度条 */
+  .progress-bar{height:5px;background:#1e293b;}
+  .progress-bar i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#a78bfa);
+    width:0;transition:width .3s;}
+
+  /* 模式切换 */
+  .modes{display:flex;gap:8px;padding:10px 12px;}
+  .mbtn{flex:1;padding:11px;background:#1e293b;border:none;color:#94a3b8;
+    border-radius:10px;font-size:.92rem;cursor:pointer;}
+  .mbtn.active{background:linear-gradient(90deg,#38bdf8,#a78bfa);color:#0f172a;font-weight:600;}
+
+  .screen{flex:1;display:none;flex-direction:column;padding:0 12px;}
+  .screen.active{display:flex;}
+
+  /* ===== 学习卡片 ===== */
+  .stat-row{display:flex;justify-content:space-around;font-size:.78rem;color:#64748b;
+    padding:6px 0 10px;}
+  .stat-row b{color:#38bdf8;font-size:.95rem;}
+  .card{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    background:#1e293b;border:1px solid #334155;border-radius:16px;padding:24px 18px;
+    text-align:center;margin-bottom:12px;min-height:300px;max-height:480px;position:relative;cursor:pointer;
+    transition:border-color .15s;}
+  .card:active{border-color:#38bdf8;}
+  .card .tag{position:absolute;top:9px;left:9px;font-size:.58rem;padding:2px 7px;border-radius:6px;}
+  .tag.en{background:#0c4a6e;color:#7dd3fc;} .tag.cmd{background:#064e3b;color:#6ee7b7;}
+  .tag.phrase{background:#4c1d95;color:#ddd6fe;}
+  .q-term{font-size:1.35rem;font-weight:800;color:#f1f5f9;word-break:break-word;}
+  .q-term.code{color:#34d399;font-family:"Courier New",monospace;font-size:1.15rem;}
+  .q-term.phrase{font-size:1.3rem;color:#ddd6fe;line-height:1.4;}
+  .spk{position:absolute;top:8px;right:8px;background:#334155;border:none;color:#e2e8f0;
+    width:34px;height:34px;border-radius:50%;font-size:1rem;cursor:pointer;line-height:1;}
+  .spk:active{background:#38bdf8;}
+  .spk-ex{margin-left:8px;background:#334155;border:none;color:#e2e8f0;
+    width:28px;height:28px;border-radius:50%;font-size:.85rem;cursor:pointer;
+    vertical-align:middle;line-height:1;padding:0;}
+  .spk-ex:active{background:#38bdf8;}
+  .ask{color:#64748b;font-size:.74rem;margin-top:10px;}
+  .answer{margin-top:14px;width:100%;border-top:1px dashed #334155;padding-top:12px;display:none;}
+  .answer.show{display:block;animation:fade .25s;}
+  @keyframes fade{from{opacity:0;}to{opacity:1;}}
+  .a-cn{font-size:1.15rem;font-weight:700;color:#c4b5fd;}
+  .a-ex{font-size:1rem;color:#cbd5e1;font-style:italic;margin-top:8px;line-height:1.5;}
+
+  .sl-ok{display:none;color:#34d399;font-size:.82rem;font-weight:700;margin-top:14px;}
+  .sl-ok.show{display:block;}
+  .sl-no{display:none;color:#f87171;font-size:.82rem;font-weight:700;
+    margin-top:14px;border-top:1px dashed #334155;padding-top:12px;width:100%;}
+  .sl-no.show{display:block;}
+
+  .done-msg{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    text-align:center;color:#94a3b8;}
+  .done-msg .big{font-size:3rem;margin-bottom:10px;}
+  .done-msg button{margin-top:20px;padding:12px 26px;background:#1e293b;border:1px solid #334155;
+    color:#e2e8f0;border-radius:12px;cursor:pointer;}
+
+  /* ===== 进度页 ===== */
+  .prog-card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:18px;
+    margin-bottom:12px;}
+  .prog-card h3{font-size:.95rem;color:#a78bfa;margin-bottom:12px;}
+  .bar{height:22px;background:#0f172a;border-radius:8px;overflow:hidden;display:flex;}
+  .bar span{display:flex;align-items:center;justify-content:center;font-size:.7rem;color:#0f172a;font-weight:700;}
+  .seg-ok{background:#16a34a;} .seg-mid{background:#d97706;} .seg-new{background:#475569;color:#cbd5e1;}
+  .legend{display:flex;gap:14px;font-size:.74rem;color:#94a3b8;margin-top:10px;flex-wrap:wrap;}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:middle;}
+  .reset{width:100%;padding:12px;background:#1e293b;border:1px solid #7f1d1d;color:#f87171;
+    border-radius:12px;cursor:pointer;margin-top:8px;}
+
+  /* ===== 速查页 ===== */
+  #search{width:100%;padding:12px 16px;font-size:1rem;background:#1e293b;border:2px solid #334155;
+    border-radius:12px;color:#e2e8f0;outline:none;margin:6px 0 12px;}
+  #search:focus{border-color:#38bdf8;}
+  .list{overflow-y:auto;flex:1;}
+  .item{background:#1e293b;border:1px solid #334155;border-radius:11px;padding:11px 14px;margin-bottom:8px;}
+  .item .h{display:flex;align-items:center;gap:8px;}
+  .item .term{font-weight:700;color:#38bdf8;font-size:.98rem;}
+  .item .term.code{color:#34d399;font-family:"Courier New",monospace;}
+  .item .cn{color:#c4b5fd;margin-top:4px;font-size:.9rem;}
+  .item .ex{color:#94a3b8;font-size:.76rem;font-style:italic;margin-top:3px;}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:#34d399;color:#0f172a;padding:10px 22px;border-radius:12px;font-weight:600;
+    opacity:0;transition:.25s;pointer-events:none;font-size:.88rem;z-index:50;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<h1>AI 英语 &amp; Ubuntu · 记忆训练</h1>
+<div class="progress-bar"><i id="pbar"></i></div>
+<div class="modes">
+  <button class="mbtn active" data-s="learn">🎯 训练</button>
+  <button class="mbtn" data-s="prog">📊 进度</button>
+  <button class="mbtn" data-s="look">🔍 速查</button>
+</div>
+
+<!-- 训练 -->
+<div class="screen active" id="learn">
+  <div class="stat-row">
+    <div>今日待复习 <b id="st-due">0</b></div>
+    <div>已掌握 <b id="st-ok">0</b></div>
+    <div>总数 <b id="st-all">0</b></div>
+  </div>
+  <div id="learn-body" style="flex:1;display:flex;flex-direction:column;"></div>
+</div>
+
+<!-- 进度 -->
+<div class="screen" id="prog"></div>
+
+<!-- 速查 -->
+<div class="screen" id="look">
+  <input id="search" type="text" placeholder="输入英文 / 中文 / 命令 …" autocomplete="off">
+  <div class="list" id="look-list"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== 数据 ===== */
+const DATA = [
+  // ── 订阅 / 账户 ──
+  {id:1,t:"en",term:"Pro Plan",cn:"专业版套餐（付费方案）",ex:"Upgrade to the Pro plan for more usage.｜升级到专业版以获得更多用量。（用在：付费引导页）"},
+  {id:2,t:"en",term:"Free Tier",cn:"免费档 / 免费额度",ex:"The free tier has limited requests.｜免费档的请求次数有限。（用在：套餐说明）"},
+  {id:3,t:"en",term:"Upgrade",cn:"升级（到更高套餐）",ex:"Upgrade your plan to unlock features.｜升级套餐以解锁功能。（用在：按钮/提示）"},
+  {id:4,t:"en",term:"Subscription",cn:"订阅",ex:"Manage your subscription in settings.｜在设置里管理你的订阅。（用在：账户设置）"},
+  {id:5,t:"en",term:"Usage",cn:"用量 / 使用情况",ex:"You've reached your usage limit.｜你已达到用量上限。（用在：额度提示）"},
+  {id:6,t:"en",term:"Quota",cn:"配额 / 限额",ex:"You've used 80% of your quota.｜你已用掉80%的配额。（用在：用量面板）"},
+  {id:7,t:"en",term:"Credits",cn:"额度 / 点数",ex:"You have 500 credits left.｜你还剩500点额度。（用在：账户余额）"},
+  {id:8,t:"en",term:"Installation",cn:"安装",ex:"Follow the installation guide.｜按照安装指南操作。（用在：文档/教程）"},
+
+  // ── AI 工具界面 ──
+  {id:9,t:"en",term:"Agent",cn:"智能体（能自动执行任务的AI）",ex:"Run the agent to complete the task.｜运行智能体来完成任务。（用在：AI工具）"},
+  {id:10,t:"en",term:"Auto",cn:"自动（模式）",ex:"Set the mode to Auto.｜把模式设为自动。（用在：设置选项）"},
+  {id:11,t:"en",term:"Send",cn:"发送（消息 / 请求）",ex:"Type your message and click Send.｜输入消息后点发送。（用在：聊天框）"},
+  {id:12,t:"en",term:"Follow-up",cn:"追问 / 后续问题",ex:"Ask a follow-up question.｜提一个追问问题。（用在：AI对话）"},
+  {id:13,t:"en",term:"Pinned",cn:"已置顶 / 已固定",ex:"This chat is pinned to the top.｜这个对话被置顶了。（用在：列表/会话）"},
+  {id:14,t:"en",term:"Codex",cn:"Codex（OpenAI 的代码AI）",ex:"Codex can write code for you.｜Codex能帮你写代码。（用在：AI工具介绍）"},
+  {id:15,t:"en",term:"Context",cn:"上下文（提供给AI的信息）",ex:"Add files to the context.｜把文件加入上下文。（用在：AI编程工具）"},
+  {id:16,t:"en",term:"Token",cn:"令牌（AI计费/长度的单位）",ex:"This request used 1,200 tokens.｜这次请求用了1200个令牌。（用在：用量统计）"},
+  {id:17,t:"en",term:"Prompt",cn:"提示词（给AI的指令）",ex:"Write a clear prompt.｜写一个清晰的提示词。（用在：AI对话）"},
+  {id:18,t:"en",term:"Generate",cn:"生成",ex:"Click Generate to create the output.｜点生成来创建结果。（用在：按钮）"},
+  {id:19,t:"en",term:"Retry",cn:"重试",ex:"Click Retry if it fails.｜失败了就点重试。（用在：错误提示）"},
+  {id:20,t:"en",term:"Regenerate",cn:"重新生成",ex:"Regenerate the response.｜重新生成回复。（用在：AI回复下方）"},
+
+  // ── 代码 / IDE / Git ──
+  {id:21,t:"en",term:"IDE",cn:"集成开发环境（写代码的软件）",ex:"VS Code is a popular IDE.｜VS Code是常用的IDE。（用在：开发工具）"},
+  {id:22,t:"en",term:"Review",cn:"审查 / 评审（代码）",ex:"Please review my code changes.｜请审查我的代码改动。（用在：协作/PR）"},
+  {id:23,t:"en",term:"Commit",cn:"提交（保存代码改动）",ex:"Commit your changes with a message.｜带上说明提交你的改动。（用在：Git）"},
+  {id:24,t:"en",term:"Pull Request (PR)",cn:"拉取请求（请求合并代码）",ex:"Open a pull request to merge.｜发起拉取请求以合并。（用在：GitHub）"},
+  {id:25,t:"en",term:"Merge",cn:"合并（分支 / 代码）",ex:"Merge the branch into main.｜把分支合并到主分支。（用在：Git）"},
+  {id:26,t:"en",term:"Branch",cn:"分支",ex:"Create a new branch for the feature.｜为这个功能新建一个分支。（用在：Git）"},
+  {id:27,t:"en",term:"Main",cn:"主分支（主线代码）",ex:"Don't push directly to main.｜别直接推送到主分支。（用在：Git规范）"},
+  {id:28,t:"en",term:"Local",cn:"本地（你电脑上的）",ex:"Run it on your local machine.｜在你本地的电脑上运行它。（用在：开发）"},
+  {id:29,t:"en",term:"Remote",cn:"远程（服务器上的）",ex:"Push to the remote repository.｜推送到远程仓库。（用在：Git）"},
+  {id:30,t:"en",term:"Repository (Repo)",cn:"代码仓库",ex:"Clone the repository first.｜先克隆这个代码仓库。（用在：GitHub）"},
+  {id:31,t:"en",term:"Deploy",cn:"部署（发布上线）",ex:"Deploy the app to production.｜把应用部署到生产环境。（用在：上线）"},
+  {id:32,t:"en",term:"Build",cn:"构建（编译打包）",ex:"The build failed with an error.｜构建报错失败了。（用在：CI/编译）"},
+  {id:33,t:"en",term:"Automation / Automations",cn:"自动化 / 自动化任务",ex:"Set up automations for your workflow.｜为你的流程设置自动化。（用在：工具设置）"},
+  {id:34,t:"en",term:"Workflow",cn:"工作流 / 流程",ex:"This automates the whole workflow.｜这能让整个工作流自动化。（用在：流程管理）"},
+  {id:35,t:"en",term:"Settings",cn:"设置",ex:"Open Settings to configure it.｜打开设置来配置它。（用在：菜单）"},
+  {id:36,t:"en",term:"Extension",cn:"扩展 / 插件",ex:"Install the extension from the store.｜从商店安装这个扩展。（用在：编辑器）"},
+  {id:37,t:"en",term:"Workspace",cn:"工作区",ex:"Open the folder as a workspace.｜把文件夹作为工作区打开。（用在：IDE）"},
+  {id:38,t:"en",term:"Terminal",cn:"终端（命令行窗口）",ex:"Open the integrated terminal.｜打开内置终端。（用在：IDE）"},
+  {id:39,t:"en",term:"Output",cn:"输出（结果 / 日志）",ex:"Check the output panel for errors.｜在输出面板查看错误。（用在：IDE）"},
+  {id:40,t:"en",term:"Apply",cn:"应用（采纳改动）",ex:"Click Apply to accept the changes.｜点应用来采纳改动。（用在：按钮）"},
+
+  // ── GitHub / 协作 ──
+  {id:41,t:"en",term:"Fork",cn:"复刻（复制别人仓库到自己名下）",ex:"Fork the repo to contribute.｜复刻仓库以参与贡献。（用在：GitHub）"},
+  {id:42,t:"en",term:"Clone",cn:"克隆（下载仓库到本地）",ex:"Clone the repo to your machine.｜把仓库克隆到你电脑上。（用在：Git）"},
+  {id:43,t:"en",term:"Star",cn:"加星标（收藏项目）",ex:"This project has 10k stars.｜这个项目有1万颗星。（用在：GitHub）"},
+  {id:44,t:"en",term:"Issue",cn:"议题（报告问题 / 需求）",ex:"Open an issue to report a bug.｜提一个议题来报告bug。（用在：GitHub）"},
+  {id:45,t:"en",term:"Label",cn:"标签",ex:"Add a 'bug' label to the issue.｜给议题加个'bug'标签。（用在：分类管理）"},
+  {id:46,t:"en",term:"Milestone",cn:"里程碑",ex:"This is tied to the v2 milestone.｜这个挂在v2里程碑下。（用在：项目规划）"},
+  {id:47,t:"en",term:"Assignee",cn:"指派人 / 负责人",ex:"Set yourself as the assignee.｜把自己设为负责人。（用在：任务分配）"},
+  {id:48,t:"en",term:"Draft",cn:"草稿（未完成的PR/内容）",ex:"Open it as a draft pull request.｜以草稿形式发起PR。（用在：GitHub）"},
+  {id:49,t:"en",term:"Diff",cn:"差异（代码前后对比）",ex:"Review the diff before merging.｜合并前先看差异对比。（用在：代码审查）"},
+  {id:50,t:"en",term:"Conflict",cn:"冲突（代码合并冲突）",ex:"Resolve the merge conflict first.｜先解决合并冲突。（用在：Git）"},
+  {id:51,t:"en",term:"Stash",cn:"暂存（临时收起改动）",ex:"Stash your changes before switching.｜切换前先暂存改动。（用在：Git）"},
+  {id:52,t:"en",term:"Rebase",cn:"变基（整理提交历史）",ex:"Rebase onto the main branch.｜把改动变基到主分支上。（用在：Git）"},
+  {id:53,t:"en",term:"Revert",cn:"还原（撤销某次提交）",ex:"Revert the last commit.｜还原上一次提交。（用在：Git）"},
+  {id:54,t:"en",term:"Tag",cn:"标记（版本号标记）",ex:"Tag this release as v1.0.0.｜把这个版本标记为v1.0.0。（用在：发版）"},
+  {id:55,t:"en",term:"Release",cn:"发布版本",ex:"Publish a new release on GitHub.｜在GitHub上发布新版本。（用在：发版）"},
+  {id:56,t:"en",term:"Contributor",cn:"贡献者",ex:"This repo has 50 contributors.｜这个仓库有50位贡献者。（用在：开源项目）"},
+  {id:57,t:"en",term:"Maintainer",cn:"维护者",ex:"The maintainer reviews all PRs.｜维护者会审查所有PR。（用在：开源项目）"},
+
+  // ── VS Code / Cursor / 编辑器 ──
+  {id:58,t:"en",term:"Command Palette",cn:"命令面板（Ctrl+Shift+P）",ex:"Open the command palette to run it.｜打开命令面板来运行它。（用在：编辑器）"},
+  {id:59,t:"en",term:"Snippet",cn:"代码片段",ex:"Insert a snippet to save time.｜插入代码片段省时间。（用在：编辑器）"},
+  {id:60,t:"en",term:"Autocomplete",cn:"自动补全",ex:"Autocomplete suggests the rest.｜自动补全会提示剩下的内容。（用在：编辑器）"},
+  {id:61,t:"en",term:"IntelliSense",cn:"智能提示（代码补全）",ex:"IntelliSense shows method options.｜智能提示会显示可用方法。（用在：VS Code）"},
+  {id:62,t:"en",term:"Go to Definition",cn:"跳转到定义",ex:"Right-click and Go to Definition.｜右键选跳转到定义。（用在：编辑器）"},
+  {id:63,t:"en",term:"Refactor",cn:"重构（优化代码结构）",ex:"Refactor this function for clarity.｜重构这个函数让它更清晰。（用在：编程）"},
+  {id:64,t:"en",term:"Format",cn:"格式化（整理代码排版）",ex:"Format the document on save.｜保存时格式化文档。（用在：编辑器）"},
+  {id:65,t:"en",term:"Lint / Linter",cn:"代码检查 / 检查工具",ex:"The linter flagged unused variables.｜检查工具标出了未使用的变量。（用在：编程）"},
+  {id:66,t:"en",term:"Breakpoint",cn:"断点（调试用）",ex:"Set a breakpoint on this line.｜在这一行设个断点。（用在：调试）"},
+  {id:67,t:"en",term:"Debug",cn:"调试",ex:"Run in debug mode to inspect values.｜用调试模式运行来检查变量值。（用在：编程）"},
+  {id:68,t:"en",term:"Sidebar",cn:"侧边栏",ex:"The file tree is in the sidebar.｜文件树在侧边栏里。（用在：界面）"},
+  {id:69,t:"en",term:"Tab",cn:"标签页",ex:"Close the unused tabs.｜关掉不用的标签页。（用在：界面）"},
+  {id:70,t:"en",term:"Accept / Reject",cn:"接受 / 拒绝（AI建议）",ex:"Accept or reject the suggestion.｜接受或拒绝这条建议。（用在：AI编程）"},
+  {id:71,t:"en",term:"Inline",cn:"行内（在代码行中）",ex:"Show the suggestion inline.｜在行内显示建议。（用在：AI编程）"},
+  {id:72,t:"en",term:"Diff View",cn:"对比视图",ex:"Open the diff view to compare.｜打开对比视图来比较。（用在：代码审查）"},
+
+  // ── 包管理 / 依赖 ──
+  {id:73,t:"en",term:"Dependency",cn:"依赖（项目需要的库）",ex:"Install the project dependencies.｜安装项目的依赖。（用在：包管理）"},
+  {id:74,t:"en",term:"Package",cn:"包 / 软件包",ex:"Add the package with npm install.｜用npm install加这个包。（用在：包管理）"},
+  {id:75,t:"en",term:"Library",cn:"库",ex:"This library handles dates.｜这个库用来处理日期。（用在：编程）"},
+  {id:76,t:"en",term:"Module",cn:"模块",ex:"Import the module at the top.｜在文件顶部导入这个模块。（用在：编程）"},
+  {id:77,t:"en",term:"Import",cn:"导入",ex:"Import the function you need.｜导入你需要的函数。（用在：编程）"},
+  {id:78,t:"en",term:"Export",cn:"导出",ex:"Export the component as default.｜把组件作为默认导出。（用在：编程）"},
+  {id:79,t:"en",term:"Version",cn:"版本",ex:"Pin the version to avoid breakage.｜锁定版本以免出问题。（用在：依赖管理）"},
+  {id:80,t:"en",term:"Update",cn:"更新",ex:"Update to the latest version.｜更新到最新版本。（用在：软件/依赖）"},
+  {id:81,t:"en",term:"Deprecated",cn:"已弃用（不再推荐使用）",ex:"This method is deprecated.｜这个方法已弃用。（用在：文档/警告）"},
+  {id:82,t:"en",term:"Compatible",cn:"兼容的",ex:"This is compatible with Node 18.｜这个兼容Node 18。（用在：依赖说明）"},
+
+  // ── 运行 / 部署 / 云 ──
+  {id:83,t:"en",term:"Run",cn:"运行",ex:"Run the script to start.｜运行脚本来启动。（用在：编程）"},
+  {id:84,t:"en",term:"Compile",cn:"编译",ex:"Compile the code before running.｜运行前先编译代码。（用在：编程）"},
+  {id:85,t:"en",term:"Environment (Env)",cn:"环境（运行配置）",ex:"Set the variable in your env.｜在你的环境里设置变量。（用在：配置）"},
+  {id:86,t:"en",term:"Variable",cn:"变量",ex:"Store the key in an env variable.｜把密钥存在环境变量里。（用在：配置）"},
+  {id:87,t:"en",term:"Config",cn:"配置",ex:"Edit the config file.｜编辑配置文件。（用在：设置）"},
+  {id:88,t:"en",term:"Container",cn:"容器（Docker）",ex:"Run the app in a container.｜在容器里运行应用。（用在：Docker）"},
+  {id:89,t:"en",term:"Image",cn:"镜像（Docker打包）",ex:"Build the Docker image.｜构建Docker镜像。（用在：Docker）"},
+  {id:90,t:"en",term:"Pipeline",cn:"流水线（自动构建流程）",ex:"The CI pipeline runs the tests.｜CI流水线会跑测试。（用在：CI/CD）"},
+  {id:91,t:"en",term:"CI/CD",cn:"持续集成/持续部署",ex:"Set up CI/CD for auto deploys.｜配置CI/CD实现自动部署。（用在：DevOps）"},
+  {id:92,t:"en",term:"Endpoint",cn:"端点（API地址）",ex:"Send a request to the endpoint.｜向这个端点发请求。（用在：API）"},
+  {id:93,t:"en",term:"API Key",cn:"API密钥",ex:"Paste your API key in settings.｜把API密钥粘贴到设置里。（用在：接入配置）"},
+  {id:94,t:"en",term:"Token (Auth)",cn:"令牌（身份验证用）",ex:"Generate an access token.｜生成一个访问令牌。（用在：身份验证）"},
+  {id:95,t:"en",term:"Authentication (Auth)",cn:"身份验证",ex:"Authentication failed, check your key.｜身份验证失败，检查你的密钥。（用在：登录/接入）"},
+  {id:96,t:"en",term:"Permission",cn:"权限",ex:"You don't have permission to edit.｜你没有编辑权限。（用在：权限提示）"},
+  {id:97,t:"en",term:"Production (Prod)",cn:"生产环境（正式上线）",ex:"Don't test in production.｜别在生产环境里做测试。（用在：运维）"},
+  {id:98,t:"en",term:"Staging",cn:"预发布环境",ex:"Deploy to staging first.｜先部署到预发布环境。（用在：运维）"},
+
+  // ── 通用 UI 操作 ──
+  {id:99,t:"en",term:"Enable / Disable",cn:"启用 / 禁用",ex:"Enable the feature in settings.｜在设置里启用该功能。（用在：开关设置）"},
+  {id:100,t:"en",term:"Toggle",cn:"开关（切换开/关）",ex:"Toggle dark mode on.｜打开深色模式开关。（用在：界面设置）"},
+  {id:201,t:"en",term:"Submit",cn:"提交",ex:"Fill the form and submit.｜填好表单然后提交。（用在：表单）"},
+  {id:202,t:"en",term:"Cancel",cn:"取消",ex:"Click Cancel to discard.｜点取消来放弃。（用在：弹窗/按钮）"},
+  {id:203,t:"en",term:"Confirm",cn:"确认",ex:"Confirm to proceed.｜确认以继续。（用在：弹窗）"},
+  {id:204,t:"en",term:"Discard",cn:"丢弃（放弃改动）",ex:"Discard the unsaved changes?｜丢弃未保存的改动吗？（用在：提示）"},
+  {id:205,t:"en",term:"Restore",cn:"恢复",ex:"Restore the previous version.｜恢复到上一个版本。（用在：版本管理）"},
+  {id:206,t:"en",term:"Sync",cn:"同步",ex:"Sync your settings across devices.｜在多设备间同步你的设置。（用在：云同步）"},
+  {id:207,t:"en",term:"Search",cn:"搜索",ex:"Search for the file by name.｜按名字搜索文件。（用在：界面）"},
+  {id:208,t:"en",term:"Filter",cn:"筛选",ex:"Filter the results by date.｜按日期筛选结果。（用在：列表）"},
+  {id:209,t:"en",term:"Preview",cn:"预览",ex:"Preview before you publish.｜发布前先预览。（用在：编辑）"},
+  {id:210,t:"en",term:"Expand / Collapse",cn:"展开 / 折叠",ex:"Expand the folder to see files.｜展开文件夹查看文件。（用在：界面）"},
+  {id:211,t:"en",term:"Loading",cn:"加载中",ex:"Please wait, it's loading.｜请稍候，正在加载。（用在：等待提示）"},
+  {id:212,t:"en",term:"Failed",cn:"失败",ex:"The request failed. Try again.｜请求失败了，请重试。（用在：错误提示）"},
+  {id:213,t:"en",term:"Success",cn:"成功",ex:"Deployment was a success.｜部署成功了。（用在：状态提示）"},
+  {id:214,t:"en",term:"Warning",cn:"警告",ex:"There's a warning in the console.｜控制台里有个警告。（用在：提示）"},
+  {id:215,t:"en",term:"Error",cn:"错误",ex:"Fix the error before continuing.｜继续前先修复错误。（用在：报错）"},
+  {id:216,t:"en",term:"Log / Logs",cn:"日志",ex:"Check the logs for details.｜查看日志了解详情。（用在：排错）"},
+  {id:217,t:"en",term:"Default",cn:"默认（值/设置）",ex:"Leave it as the default.｜保持默认就好。（用在：设置）"},
+  {id:218,t:"en",term:"Custom",cn:"自定义",ex:"Use a custom configuration.｜使用自定义配置。（用在：设置）"},
+  {id:219,t:"en",term:"Override",cn:"覆盖（替换默认）",ex:"Override the default setting.｜覆盖默认设置。（用在：配置）"},
+  {id:220,t:"en",term:"Shortcut",cn:"快捷键 / 快捷方式",ex:"Use the keyboard shortcut.｜使用键盘快捷键。（用在：操作）"},
+
+  // ── 更多高频词 ──
+  {id:221,t:"en",term:"Site",cn:"站点 / 网站",ex:"Deploy your site to the web.｜把你的网站部署上线。（用在：建站）"},
+  {id:222,t:"en",term:"Limit",cn:"限制 / 上限",ex:"You've hit the rate limit.｜你触到了频率上限。（用在：限额提示）"},
+  {id:223,t:"en",term:"Set",cn:"设置（设定某个值）",ex:"Set the value in the config.｜在配置里设定这个值。（用在：配置）"},
+  {id:224,t:"en",term:"Reset",cn:"重置（恢复初始）",ex:"Reset your password.｜重置你的密码。（用在：账户）"},
+  {id:225,t:"en",term:"Rate Limit",cn:"速率限制（请求频率上限）",ex:"Slow down, you hit the rate limit.｜慢点，你触发了速率限制。（用在：API）"},
+  {id:226,t:"en",term:"Domain",cn:"域名",ex:"Point the domain to your site.｜把域名指向你的网站。（用在：建站）"},
+  {id:227,t:"en",term:"Host",cn:"主机 / 托管",ex:"Host the site on a server.｜把网站托管在服务器上。（用在：部署）"},
+  {id:228,t:"en",term:"URL",cn:"网址链接",ex:"Copy the URL to share it.｜复制网址来分享。（用在：浏览器）"},
+  {id:229,t:"en",term:"Link",cn:"链接",ex:"Click the link to open it.｜点链接打开它。（用在：网页）"},
+  {id:230,t:"en",term:"Account",cn:"账户",ex:"Sign in to your account.｜登录你的账户。（用在：账户）"},
+  {id:231,t:"en",term:"Sign in / Log in",cn:"登录",ex:"Sign in with your email.｜用邮箱登录。（用在：登录页）"},
+  {id:232,t:"en",term:"Sign up / Register",cn:"注册",ex:"Sign up for a free account.｜注册一个免费账户。（用在：注册页）"},
+  {id:233,t:"en",term:"Sign out / Log out",cn:"退出登录",ex:"Sign out when you're done.｜用完后退出登录。（用在：账户菜单）"},
+  {id:234,t:"en",term:"Profile",cn:"个人资料",ex:"Edit your profile picture.｜编辑你的头像。（用在：账户）"},
+  {id:235,t:"en",term:"Dashboard",cn:"仪表盘 / 控制台",ex:"View stats on the dashboard.｜在仪表盘上查看统计。（用在：后台）"},
+  {id:236,t:"en",term:"Billing",cn:"账单 / 计费",ex:"Update your billing info.｜更新你的账单信息。（用在：付费设置）"},
+  {id:237,t:"en",term:"Invoice",cn:"发票",ex:"Download your invoice.｜下载你的发票。（用在：账单）"},
+  {id:238,t:"en",term:"Trial",cn:"试用（期）",ex:"Start a 14-day free trial.｜开始14天免费试用。（用在：付费引导）"},
+  {id:239,t:"en",term:"Expire",cn:"过期 / 到期",ex:"Your subscription will expire soon.｜你的订阅快到期了。（用在：提醒）"},
+  {id:240,t:"en",term:"Renew",cn:"续订 / 续费",ex:"Renew your plan to keep access.｜续费以保持使用权限。（用在：付费）"},
+  {id:241,t:"en",term:"Notification",cn:"通知",ex:"Turn on email notifications.｜开启邮件通知。（用在：设置）"},
+  {id:242,t:"en",term:"Verify",cn:"验证",ex:"Verify your email address.｜验证你的邮箱地址。（用在：注册）"},
+  {id:243,t:"en",term:"Connect",cn:"连接 / 关联",ex:"Connect your GitHub account.｜关联你的GitHub账户。（用在：集成）"},
+  {id:244,t:"en",term:"Disconnect",cn:"断开连接 / 解除关联",ex:"Disconnect the integration.｜解除这个集成的关联。（用在：设置）"},
+  {id:245,t:"en",term:"Integration",cn:"集成（对接第三方）",ex:"Set up the Slack integration.｜设置Slack集成。（用在：第三方对接）"},
+  {id:246,t:"en",term:"Webhook",cn:"网络钩子（事件回调）",ex:"Add a webhook for new commits.｜为新提交添加一个webhook。（用在：自动化）"},
+  {id:247,t:"en",term:"Scope",cn:"范围 / 权限范围",ex:"This token has read-only scope.｜这个令牌是只读权限范围。（用在：权限）"},
+  {id:248,t:"en",term:"Threshold",cn:"阈值（触发临界值）",ex:"Set an alert threshold at 80%.｜把告警阈值设为80%。（用在：监控）"},
+  {id:249,t:"en",term:"Throttle",cn:"限流 / 节流",ex:"Requests are throttled when busy.｜繁忙时请求会被限流。（用在：API）"},
+  {id:250,t:"en",term:"Disable / Enable",cn:"禁用 / 启用",ex:"Disable the feature temporarily.｜临时禁用该功能。（用在：设置）"},
+
+  // ── 主流 AI 工具名字 ──
+  {id:301,t:"en",term:"ChatGPT",cn:"OpenAI 的聊天AI",ex:"Ask ChatGPT to explain the code.｜让ChatGPT解释这段代码。（用在：AI工具）"},
+  {id:302,t:"en",term:"Claude",cn:"Anthropic 的AI助手",ex:"Claude is good at long documents.｜Claude擅长处理长文档。（用在：AI工具）"},
+  {id:303,t:"en",term:"Gemini",cn:"Google 的AI模型",ex:"Gemini is built into Google products.｜Gemini内置在谷歌产品里。（用在：AI工具）"},
+  {id:304,t:"en",term:"Copilot",cn:"GitHub 的AI编程助手",ex:"Copilot autocompletes your code.｜Copilot会自动补全你的代码。（用在：编程）"},
+  {id:305,t:"en",term:"Cursor",cn:"内置AI的代码编辑器",ex:"Cursor is an AI-first code editor.｜Cursor是个AI优先的代码编辑器。（用在：编程）"},
+  {id:306,t:"en",term:"Codex",cn:"OpenAI 的代码生成AI",ex:"Codex turns text into code.｜Codex能把文字变成代码。（用在：编程）"},
+  {id:307,t:"en",term:"Midjourney",cn:"AI 绘图工具",ex:"Midjourney generates images from text.｜Midjourney根据文字生成图片。（用在：AI绘图）"},
+  {id:308,t:"en",term:"Stable Diffusion",cn:"开源 AI 绘图模型",ex:"Run Stable Diffusion locally.｜在本地运行Stable Diffusion。（用在：AI绘图）"},
+  {id:309,t:"en",term:"Hugging Face",cn:"AI模型开源社区/平台",ex:"Download the model from Hugging Face.｜从Hugging Face下载模型。（用在：AI平台）"},
+  {id:310,t:"en",term:"Ollama",cn:"本地跑大模型的工具",ex:"Ollama runs LLMs on your own machine.｜Ollama能在你自己电脑上跑大模型。（用在：本地AI）"},
+  {id:311,t:"en",term:"LangChain",cn:"构建AI应用的框架",ex:"LangChain chains LLM calls together.｜LangChain把多次大模型调用串起来。（用在：AI开发）"},
+  {id:312,t:"en",term:"Whisper",cn:"OpenAI 的语音转文字模型",ex:"Whisper transcribes audio to text.｜Whisper把音频转成文字。（用在：语音识别）"},
+  {id:313,t:"en",term:"DALL·E",cn:"OpenAI 的AI绘图工具",ex:"DALL·E creates images from prompts.｜DALL·E根据提示词生成图片。（用在：AI绘图）"},
+  {id:314,t:"en",term:"Perplexity",cn:"AI 搜索引擎",ex:"Perplexity answers with sources.｜Perplexity回答时会附带来源。（用在：AI搜索）"},
+  {id:315,t:"en",term:"Kiro",cn:"AI 编程助手(本工具)",ex:"Kiro helps you write code in the terminal.｜Kiro在终端里帮你写代码。（用在：编程）"},
+
+  // ── 软件菜单栏高频词 ──
+  {id:316,t:"en",term:"File",cn:"文件（菜单）",ex:"Open the File menu to save.｜打开文件菜单来保存。（用在：菜单栏）"},
+  {id:317,t:"en",term:"Edit",cn:"编辑（菜单）",ex:"Use the Edit menu to undo.｜用编辑菜单来撤销。（用在：菜单栏）"},
+  {id:318,t:"en",term:"View",cn:"视图 / 查看（菜单）",ex:"Toggle the sidebar from the View menu.｜在视图菜单里开关侧边栏。（用在：菜单栏）"},
+  {id:319,t:"en",term:"Help",cn:"帮助（菜单）",ex:"Check the Help menu for docs.｜在帮助菜单找文档。（用在：菜单栏）"},
+  {id:320,t:"en",term:"New",cn:"新建",ex:"Create a New file.｜新建一个文件。（用在：菜单/按钮）"},
+  {id:321,t:"en",term:"Open",cn:"打开",ex:"Open an existing project.｜打开一个已有项目。（用在：菜单）"},
+  {id:322,t:"en",term:"Save",cn:"保存",ex:"Save your work (Ctrl+S).｜保存你的工作（Ctrl+S）。（用在：菜单）"},
+  {id:323,t:"en",term:"Save As",cn:"另存为",ex:"Save As a new file name.｜另存为一个新文件名。（用在：菜单）"},
+  {id:324,t:"en",term:"Close",cn:"关闭",ex:"Close the current tab.｜关闭当前标签页。（用在：菜单）"},
+  {id:325,t:"en",term:"Quit / Exit",cn:"退出（程序）",ex:"Quit the application.｜退出这个程序。（用在：菜单）"},
+  {id:326,t:"en",term:"Undo",cn:"撤销",ex:"Undo the last change (Ctrl+Z).｜撤销上一步改动（Ctrl+Z）。（用在：编辑）"},
+  {id:327,t:"en",term:"Redo",cn:"重做",ex:"Redo what you undid (Ctrl+Y).｜重做刚撤销的操作（Ctrl+Y）。（用在：编辑）"},
+  {id:328,t:"en",term:"Cut",cn:"剪切",ex:"Cut the text (Ctrl+X).｜剪切这段文字（Ctrl+X）。（用在：编辑）"},
+  {id:329,t:"en",term:"Copy",cn:"复制",ex:"Copy the selection (Ctrl+C).｜复制选中内容（Ctrl+C）。（用在：编辑）"},
+  {id:330,t:"en",term:"Paste",cn:"粘贴",ex:"Paste it here (Ctrl+V).｜粘贴到这里（Ctrl+V）。（用在：编辑）"},
+  {id:331,t:"en",term:"Select All",cn:"全选",ex:"Select All with Ctrl+A.｜用Ctrl+A全选。（用在：编辑）"},
+  {id:332,t:"en",term:"Find / Replace",cn:"查找 / 替换",ex:"Find and Replace text (Ctrl+H).｜查找并替换文字（Ctrl+H）。（用在：编辑）"},
+  {id:333,t:"en",term:"Preferences",cn:"偏好设置",ex:"Open Preferences to customize.｜打开偏好设置来自定义。（用在：菜单）"},
+  {id:334,t:"en",term:"Rename",cn:"重命名",ex:"Rename the file.｜重命名这个文件。（用在：右键菜单）"},
+  {id:335,t:"en",term:"Delete",cn:"删除",ex:"Delete the selected item.｜删除选中的项目。（用在：操作）"},
+  {id:336,t:"en",term:"Duplicate",cn:"创建副本",ex:"Duplicate this layer.｜复制出这个图层的副本。（用在：编辑）"},
+  {id:337,t:"en",term:"Import / Export",cn:"导入 / 导出",ex:"Import data from a CSV file.｜从CSV文件导入数据。（用在：菜单）"},
+  {id:338,t:"en",term:"Print",cn:"打印",ex:"Print the page (Ctrl+P).｜打印这个页面（Ctrl+P）。（用在：菜单）"},
+  {id:339,t:"en",term:"Zoom In / Out",cn:"放大 / 缩小",ex:"Zoom in to see details.｜放大来看细节。（用在：视图）"},
+  {id:340,t:"en",term:"Full Screen",cn:"全屏",ex:"Enter Full Screen mode (F11).｜进入全屏模式（F11）。（用在：视图）"},
+  {id:341,t:"en",term:"About",cn:"关于（软件信息）",ex:"See the version in the About dialog.｜在'关于'对话框里看版本。（用在：菜单）"},
+  {id:342,t:"en",term:"Recent",cn:"最近（打开的）",ex:"Reopen from Recent Files.｜从最近文件里重新打开。（用在：菜单）"},
+  {id:343,t:"en",term:"Tools",cn:"工具（菜单）",ex:"Find it under the Tools menu.｜在工具菜单下找到它。（用在：菜单栏）"},
+  {id:344,t:"en",term:"Window",cn:"窗口（菜单）",ex:"Switch panes from the Window menu.｜在窗口菜单里切换窗格。（用在：菜单栏）"},
+
+  // ── 手机 App 常见词 ──
+  {id:401,t:"en",term:"App",cn:"应用程序",ex:"Download the app from the store.｜从应用商店下载这个App。（用在：手机）"},
+  {id:402,t:"en",term:"Install / Uninstall",cn:"安装 / 卸载",ex:"Install the app to start.｜安装App开始使用。（用在：手机）"},
+  {id:403,t:"en",term:"Update",cn:"更新（App版本）",ex:"An update is available.｜有可用的更新。（用在：手机）"},
+  {id:404,t:"en",term:"Home",cn:"主页 / 首页",ex:"Tap Home to go back.｜点主页返回。（用在：App底部）"},
+  {id:405,t:"en",term:"Menu",cn:"菜单",ex:"Open the menu in the corner.｜打开角落的菜单。（用在：界面）"},
+  {id:406,t:"en",term:"Tap",cn:"点按（轻触屏幕）",ex:"Tap the icon to open it.｜点一下图标打开它。（用在：触屏）"},
+  {id:407,t:"en",term:"Swipe",cn:"滑动",ex:"Swipe left to delete.｜向左滑动来删除。（用在：触屏）"},
+  {id:408,t:"en",term:"Scroll",cn:"滚动",ex:"Scroll down to see more.｜向下滚动看更多。（用在：触屏）"},
+  {id:409,t:"en",term:"Share",cn:"分享",ex:"Share the photo with a friend.｜把照片分享给朋友。（用在：App）"},
+  {id:410,t:"en",term:"Like",cn:"点赞",ex:"Tap to like the post.｜点一下给帖子点赞。（用在：社交App）"},
+  {id:411,t:"en",term:"Follow",cn:"关注",ex:"Follow your favorite creators.｜关注你喜欢的创作者。（用在：社交App）"},
+  {id:412,t:"en",term:"Comment",cn:"评论",ex:"Leave a comment below.｜在下方留个评论。（用在：社交App）"},
+  {id:413,t:"en",term:"Upload",cn:"上传",ex:"Upload a photo from your gallery.｜从相册上传一张照片。（用在：App）"},
+  {id:414,t:"en",term:"Download",cn:"下载",ex:"Download the file to your phone.｜把文件下载到手机。（用在：App）"},
+  {id:415,t:"en",term:"Notification",cn:"通知",ex:"You have 3 new notifications.｜你有3条新通知。（用在：手机）"},
+  {id:416,t:"en",term:"Permission",cn:"权限（App申请）",ex:"Allow camera permission.｜允许相机权限。（用在：手机）"},
+  {id:417,t:"en",term:"Allow / Deny",cn:"允许 / 拒绝",ex:"Allow access to your location.｜允许访问你的位置。（用在：权限弹窗）"},
+  {id:418,t:"en",term:"Battery",cn:"电池 / 电量",ex:"The app drains the battery.｜这个App很耗电。（用在：手机）"},
+  {id:419,t:"en",term:"Wi-Fi",cn:"无线网络",ex:"Connect to Wi-Fi to sync.｜连上Wi-Fi来同步。（用在：手机）"},
+  {id:420,t:"en",term:"Offline / Online",cn:"离线 / 在线",ex:"This works offline too.｜这个离线也能用。（用在：App）"},
+  {id:421,t:"en",term:"Screenshot",cn:"截图",ex:"Take a screenshot to save it.｜截个图保存下来。（用在：手机）"},
+  {id:422,t:"en",term:"Dark Mode",cn:"深色模式",ex:"Switch to Dark Mode at night.｜晚上切换到深色模式。（用在：设置）"},
+
+  // ── 生活常用词 ──
+  {id:423,t:"en",term:"Today",cn:"今天",ex:"What's the plan for today?｜今天有什么安排？（用在：日常）"},
+  {id:424,t:"en",term:"Tomorrow",cn:"明天",ex:"See you tomorrow.｜明天见。（用在：日常）"},
+  {id:425,t:"en",term:"Yesterday",cn:"昨天",ex:"I finished it yesterday.｜我昨天做完了。（用在：日常）"},
+  {id:426,t:"en",term:"Morning / Afternoon",cn:"早上 / 下午",ex:"Good morning! / See you this afternoon.｜早上好！/ 下午见。（用在：问候）"},
+  {id:427,t:"en",term:"Evening / Night",cn:"傍晚 / 晚上",ex:"Good evening. / Good night.｜晚上好。/ 晚安。（用在：问候）"},
+  {id:428,t:"en",term:"Week",cn:"周 / 星期",ex:"I'll be away this week.｜我这周不在。（用在：日常）"},
+  {id:429,t:"en",term:"Month",cn:"月份",ex:"The rent is due each month.｜房租每月要交。（用在：日常）"},
+  {id:430,t:"en",term:"Year",cn:"年",ex:"Happy New Year!｜新年快乐！（用在：日常）"},
+  {id:431,t:"en",term:"Date",cn:"日期",ex:"What's today's date?｜今天是几号？（用在：日常）"},
+  {id:432,t:"en",term:"Time",cn:"时间",ex:"What time is it?｜现在几点？（用在：日常）"},
+  {id:433,t:"en",term:"Hour / Minute",cn:"小时 / 分钟",ex:"It takes about an hour.｜大概要一个小时。（用在：日常）"},
+  {id:434,t:"en",term:"Now / Later",cn:"现在 / 稍后",ex:"Do it now or later?｜现在做还是稍后？（用在：日常）"},
+  {id:435,t:"en",term:"Daily / Weekly / Monthly",cn:"每日 / 每周 / 每月",ex:"A daily report, a weekly summary.｜每日报告，每周总结。（用在：工作）"},
+  {id:436,t:"en",term:"Annual / Yearly",cn:"每年的 / 年度的",ex:"The annual subscription is cheaper.｜年度订阅更便宜。（用在：付费）"},
+
+  // ── 月份 (1-12) ──
+  {id:437,t:"en",term:"January (Jan)",cn:"一月",ex:"My birthday is in January.｜我生日在一月。（用在：日期）"},
+  {id:438,t:"en",term:"February (Feb)",cn:"二月",ex:"February is the shortest month.｜二月是最短的月份。（用在：日期）"},
+  {id:439,t:"en",term:"March (Mar)",cn:"三月",ex:"Spring starts in March.｜春天从三月开始。（用在：日期）"},
+  {id:440,t:"en",term:"April (Apr)",cn:"四月",ex:"April showers bring May flowers.｜四月雨水带来五月花。（用在：日期）"},
+  {id:441,t:"en",term:"May",cn:"五月",ex:"We meet in May.｜我们五月见。（用在：日期）"},
+  {id:442,t:"en",term:"June (Jun)",cn:"六月",ex:"School ends in June.｜学校六月放假。（用在：日期）"},
+  {id:443,t:"en",term:"July (Jul)",cn:"七月",ex:"It's hot in July.｜七月很热。（用在：日期）"},
+  {id:444,t:"en",term:"August (Aug)",cn:"八月",ex:"We travel in August.｜我们八月去旅行。（用在：日期）"},
+  {id:445,t:"en",term:"September (Sep)",cn:"九月",ex:"School starts in September.｜学校九月开学。（用在：日期）"},
+  {id:446,t:"en",term:"October (Oct)",cn:"十月",ex:"Leaves fall in October.｜十月落叶。（用在：日期）"},
+  {id:447,t:"en",term:"November (Nov)",cn:"十一月",ex:"It gets cold in November.｜十一月开始变冷。（用在：日期）"},
+  {id:448,t:"en",term:"December (Dec)",cn:"十二月",ex:"Christmas is in December.｜圣诞节在十二月。（用在：日期）"},
+
+  // ── 星期 ──
+  {id:449,t:"en",term:"Monday (Mon)",cn:"星期一",ex:"Work starts on Monday.｜星期一开始上班。（用在：日期）"},
+  {id:450,t:"en",term:"Tuesday (Tue)",cn:"星期二",ex:"The meeting is on Tuesday.｜会议在星期二。（用在：日期）"},
+  {id:451,t:"en",term:"Wednesday (Wed)",cn:"星期三",ex:"Wednesday is mid-week.｜星期三是一周中间。（用在：日期）"},
+  {id:452,t:"en",term:"Thursday (Thu)",cn:"星期四",ex:"See you Thursday.｜星期四见。（用在：日期）"},
+  {id:453,t:"en",term:"Friday (Fri)",cn:"星期五",ex:"Friday is almost weekend.｜星期五快到周末了。（用在：日期）"},
+  {id:454,t:"en",term:"Saturday (Sat)",cn:"星期六",ex:"I relax on Saturday.｜我星期六休息。（用在：日期）"},
+  {id:455,t:"en",term:"Sunday (Sun)",cn:"星期日",ex:"Sunday is a rest day.｜星期日是休息日。（用在：日期）"},
+
+  // ── 数字 / 序数 ──
+  {id:456,t:"en",term:"One / Two / Three",cn:"一 / 二 / 三",ex:"Count: one, two, three.｜数：一、二、三。（用在：数数）"},
+  {id:457,t:"en",term:"Four / Five / Six",cn:"四 / 五 / 六",ex:"Four, five, six...｜四、五、六……（用在：数数）"},
+  {id:458,t:"en",term:"Seven / Eight / Nine",cn:"七 / 八 / 九",ex:"Seven, eight, nine...｜七、八、九……（用在：数数）"},
+  {id:459,t:"en",term:"Ten / Hundred / Thousand",cn:"十 / 百 / 千",ex:"Ten, a hundred, a thousand.｜十、一百、一千。（用在：数字）"},
+  {id:460,t:"en",term:"Million / Billion",cn:"百万 / 十亿",ex:"The app has a million users.｜这个App有一百万用户。（用在：数字）"},
+  {id:461,t:"en",term:"First / Second / Third",cn:"第一 / 第二 / 第三",ex:"First place, second try, third floor.｜第一名、第二次、三楼。（用在：序数）"},
+  {id:462,t:"en",term:"Half / Quarter",cn:"一半 / 四分之一",ex:"Half an hour, a quarter past three.｜半小时，三点一刻。（用在：时间/数量）"},
+  {id:463,t:"en",term:"Number (No.)",cn:"号码 / 数字",ex:"What's your phone number?｜你的电话号码是多少？（用在：日常）"},
+  {id:464,t:"en",term:"Amount / Total",cn:"金额 / 总计",ex:"The total amount is $50.｜总金额是50美元。（用在：账单）"},
+  {id:465,t:"en",term:"Percent (%)",cn:"百分比",ex:"Battery at 80 percent.｜电量80%。（用在：数字）"},
+
+  // ── Windows 系统常见词 ──
+  {id:501,t:"en",term:"Start Menu",cn:"开始菜单",ex:"Click the Start menu to find apps.｜点开始菜单找应用。（用在：Windows）"},
+  {id:502,t:"en",term:"Taskbar",cn:"任务栏（屏幕底部那条）",ex:"Pin the app to the taskbar.｜把应用固定到任务栏。（用在：Windows）"},
+  {id:503,t:"en",term:"Desktop",cn:"桌面",ex:"Save the file to the desktop.｜把文件保存到桌面。（用在：Windows）"},
+  {id:504,t:"en",term:"Folder",cn:"文件夹",ex:"Create a new folder.｜新建一个文件夹。（用在：Windows）"},
+  {id:505,t:"en",term:"File Explorer",cn:"文件资源管理器",ex:"Open File Explorer to browse files.｜打开文件资源管理器浏览文件。（用在：Windows）"},
+  {id:506,t:"en",term:"This PC",cn:"此电脑",ex:"Find your drives under This PC.｜在'此电脑'下找你的磁盘。（用在：Windows）"},
+  {id:507,t:"en",term:"Recycle Bin",cn:"回收站",ex:"Deleted files go to the Recycle Bin.｜删除的文件会进回收站。（用在：Windows）"},
+  {id:508,t:"en",term:"Control Panel",cn:"控制面板",ex:"Change settings in the Control Panel.｜在控制面板里改设置。（用在：Windows）"},
+  {id:509,t:"en",term:"Task Manager",cn:"任务管理器（Ctrl+Shift+Esc）",ex:"End a frozen app in Task Manager.｜在任务管理器里结束卡死的应用。（用在：Windows）"},
+  {id:510,t:"en",term:"Properties",cn:"属性",ex:"Right-click and choose Properties.｜右键选择属性。（用在：Windows）"},
+  {id:511,t:"en",term:"Shortcut",cn:"快捷方式（桌面图标）",ex:"Create a desktop shortcut.｜创建一个桌面快捷方式。（用在：Windows）"},
+  {id:512,t:"en",term:"Drive (C:)",cn:"磁盘驱动器",ex:"Windows is on the C: drive.｜Windows装在C盘。（用在：Windows）"},
+  {id:513,t:"en",term:"Right-click",cn:"右键单击",ex:"Right-click to open the menu.｜右键单击打开菜单。（用在：鼠标操作）"},
+  {id:514,t:"en",term:"Double-click",cn:"双击",ex:"Double-click to open the file.｜双击打开文件。（用在：鼠标操作）"},
+  {id:515,t:"en",term:"Drag and Drop",cn:"拖放",ex:"Drag and drop the file into the folder.｜把文件拖放到文件夹里。（用在：鼠标操作）"},
+  {id:516,t:"en",term:"Minimize",cn:"最小化",ex:"Minimize the window to the taskbar.｜把窗口最小化到任务栏。（用在：窗口）"},
+  {id:517,t:"en",term:"Maximize",cn:"最大化",ex:"Maximize the window to full size.｜把窗口最大化到全尺寸。（用在：窗口）"},
+  {id:518,t:"en",term:"Restore Down",cn:"向下还原（窗口缩小）",ex:"Restore Down to shrink the window.｜向下还原把窗口缩小。（用在：窗口）"},
+  {id:519,t:"en",term:"Pin / Unpin",cn:"固定 / 取消固定",ex:"Pin the app to Start.｜把应用固定到开始菜单。（用在：Windows）"},
+  {id:520,t:"en",term:"Run as Administrator",cn:"以管理员身份运行",ex:"Run the installer as administrator.｜以管理员身份运行安装程序。（用在：Windows）"},
+  {id:521,t:"en",term:"Command Prompt (CMD)",cn:"命令提示符",ex:"Type 'cmd' to open Command Prompt.｜输入'cmd'打开命令提示符。（用在：Windows）"},
+  {id:522,t:"en",term:"PowerShell",cn:"Windows 的高级命令行",ex:"PowerShell is more powerful than CMD.｜PowerShell比CMD更强大。（用在：Windows）"},
+  {id:523,t:"en",term:"Registry",cn:"注册表（系统设置数据库）",ex:"Be careful editing the registry.｜编辑注册表要小心。（用在：Windows）"},
+  {id:524,t:"en",term:"Device Manager",cn:"设备管理器",ex:"Update drivers in Device Manager.｜在设备管理器里更新驱动。（用在：Windows）"},
+  {id:525,t:"en",term:"Driver",cn:"驱动程序",ex:"Install the latest graphics driver.｜安装最新的显卡驱动。（用在：Windows）"},
+  {id:526,t:"en",term:"Update (Windows Update)",cn:"系统更新",ex:"Install the latest Windows Update.｜安装最新的系统更新。（用在：Windows）"},
+  {id:527,t:"en",term:"Restart / Shut Down",cn:"重启 / 关机",ex:"Restart to apply the update.｜重启以应用更新。（用在：Windows）"},
+  {id:528,t:"en",term:"Sleep",cn:"睡眠（待机）",ex:"Put the PC to Sleep.｜让电脑进入睡眠。（用在：Windows）"},
+  {id:529,t:"en",term:"Lock",cn:"锁定（屏幕，Win+L）",ex:"Lock your PC when you leave.｜离开时锁定电脑。（用在：Windows）"},
+  {id:530,t:"en",term:"User Account",cn:"用户账户",ex:"Switch to another user account.｜切换到另一个用户账户。（用在：Windows）"},
+  {id:531,t:"en",term:"Notification (System Tray)",cn:"通知 / 系统托盘",ex:"Check the system tray for alerts.｜在系统托盘查看提醒。（用在：Windows）"},
+  {id:532,t:"en",term:"Browse",cn:"浏览（选择文件路径）",ex:"Click Browse to pick a folder.｜点'浏览'选一个文件夹。（用在：对话框）"},
+  {id:533,t:"en",term:"Path",cn:"路径（文件位置）",ex:"Copy the file path.｜复制文件路径。（用在：Windows）"},
+  {id:534,t:"en",term:".exe (Executable)",cn:"可执行程序文件",ex:"Run the setup.exe to install.｜运行setup.exe来安装。（用在：Windows）"},
+  {id:535,t:"en",term:"Installer / Setup",cn:"安装程序",ex:"Run the installer to begin.｜运行安装程序开始。（用在：Windows）"},
+
+  // ── 目录与导航 ──
+  {id:101,t:"cmd",term:"ls -la",cn:"列出文件（含隐藏文件和详情）",ex:"ls列出目录内容，-l显示权限/大小/时间，-a连以.开头的隐藏文件也显示。"},
+  {id:102,t:"cmd",term:"cd /path",cn:"进入指定目录",ex:"change directory。cd ~回主目录，cd ..回上一级，cd -回上次所在目录。"},
+  {id:103,t:"cmd",term:"pwd",cn:"显示当前所在的完整路径",ex:"print working directory。不知道自己在哪个文件夹时用它确认。"},
+  {id:104,t:"cmd",term:"tree",cn:"以树状图显示目录结构",ex:"直观看到文件夹层级。没有就 sudo apt install tree 安装。"},
+
+  // ── 查看文件内容 ──
+  {id:105,t:"cmd",term:"cat file",cn:"一次性显示文件全部内容",ex:"适合看短文件。cat a b > c 还能把多个文件合并。"},
+  {id:106,t:"cmd",term:"less file",cn:"分页查看大文件",ex:"上下键滚动，/搜索关键词，按 q 退出。看长日志很好用。"},
+  {id:107,t:"cmd",term:"head -n 20 file",cn:"看文件开头几行",ex:"默认前10行，-n 20 看前20行。"},
+  {id:108,t:"cmd",term:"tail -f file",cn:"看文件末尾并实时刷新",ex:"-f 持续跟踪新增内容，监控日志的神器，Ctrl+C 退出。"},
+
+  // ── 文件操作 ──
+  {id:109,t:"cmd",term:"cp a b",cn:"复制文件 a 为 b",ex:"copy。复制文件夹要加 -r（递归），如 cp -r dir1 dir2。"},
+  {id:110,t:"cmd",term:"mv a b",cn:"移动或重命名",ex:"move。mv 同目录下就是改名，跨目录就是移动。"},
+  {id:111,t:"cmd",term:"rm file",cn:"删除文件（不可恢复！）",ex:"remove。rm -r 删文件夹，rm -rf 强制删且不提示，务必看清路径。"},
+  {id:112,t:"cmd",term:"mkdir dir",cn:"新建目录",ex:"make directory。mkdir -p a/b/c 一次性创建多级目录。"},
+  {id:113,t:"cmd",term:"touch file",cn:"新建空文件 / 更新时间戳",ex:"文件不存在就创建空文件，已存在就刷新它的修改时间。"},
+  {id:114,t:"cmd",term:"ln -s tgt link",cn:"创建软链接（快捷方式）",ex:"symbolic link。link 指向 tgt，类似 Windows 的快捷方式。"},
+
+  // ── 搜索与查找 ──
+  {id:115,t:"cmd",term:"grep \"x\" file",cn:"在文件里搜索文本",ex:"找含x的行。-r 递归搜整个目录，-i 忽略大小写，-n 显示行号。"},
+  {id:116,t:"cmd",term:"find . -name \"*.py\"",cn:"按名字查找文件",ex:"在当前目录(.)递归找所有 .py 文件。还能按大小、时间查找。"},
+  {id:117,t:"cmd",term:"which cmd",cn:"查命令安装在哪",ex:"如 which python3 显示可执行文件路径，确认装没装。"},
+  {id:118,t:"cmd",term:"wc -l file",cn:"统计行数 / 字数",ex:"word count。-l 数行数，-w 数单词，-c 数字节。"},
+
+  // ── 权限与用户 ──
+  {id:119,t:"cmd",term:"chmod +x file",cn:"给文件加执行权限",ex:"change mode。+x 让脚本能运行。chmod 755 是常见权限组合。"},
+  {id:120,t:"cmd",term:"chown user file",cn:"改文件所有者",ex:"change owner。chown user:group file 同时改所属用户和组，常配 sudo。"},
+  {id:121,t:"cmd",term:"sudo cmd",cn:"以管理员(root)权限运行",ex:"superuser do。安装软件、改系统文件时需要，会要求输密码。"},
+  {id:122,t:"cmd",term:"whoami",cn:"显示当前登录用户名",ex:"确认自己现在是哪个用户身份。"},
+
+  // ── 软件安装(APT) ──
+  {id:123,t:"cmd",term:"sudo apt update",cn:"更新软件源列表",ex:"刷新可安装软件的清单，装新软件前先跑它（不会升级软件本身）。"},
+  {id:124,t:"cmd",term:"sudo apt upgrade",cn:"升级已安装的软件",ex:"把系统里所有软件更新到最新版，通常先 update 再 upgrade。"},
+  {id:125,t:"cmd",term:"sudo apt install pkg",cn:"安装软件包",ex:"如 sudo apt install git curl。一次可装多个，空格隔开。"},
+  {id:126,t:"cmd",term:"sudo apt remove pkg",cn:"卸载软件包",ex:"删除软件。apt purge 连配置文件一起删干净。"},
+  {id:127,t:"cmd",term:"apt search keyword",cn:"搜索可安装的软件",ex:"忘了包名时用关键词搜，如 apt search editor。"},
+  {id:128,t:"cmd",term:"dpkg -i pkg.deb",cn:"安装本地 .deb 安装包",ex:"安装下载好的 deb 文件，缺依赖可再跑 sudo apt -f install。"},
+
+  // ── 进程与资源 ──
+  {id:129,t:"cmd",term:"ps aux",cn:"查看所有运行中的进程",ex:"配合 grep 用，如 ps aux | grep python 找特定进程和它的PID。"},
+  {id:130,t:"cmd",term:"top",cn:"实时监控 CPU / 内存占用",ex:"动态显示资源占用最高的进程，按 q 退出。htop 更好看(需安装)。"},
+  {id:131,t:"cmd",term:"kill PID",cn:"结束指定进程",ex:"按进程号(PID)结束。卡死了用 kill -9 PID 强制杀掉。"},
+  {id:132,t:"cmd",term:"killall name",cn:"按名字结束进程",ex:"如 killall chrome，一次结束所有同名进程。"},
+  {id:133,t:"cmd",term:"jobs / fg / bg",cn:"管理后台任务",ex:"jobs 看后台任务，fg 调回前台，命令后加 & 可放后台运行。"},
+  {id:134,t:"cmd",term:"free -h",cn:"查看内存使用情况",ex:"-h 人类可读(GB/MB)，看还剩多少内存。"},
+
+  // ── 磁盘与空间 ──
+  {id:135,t:"cmd",term:"df -h",cn:"查看磁盘剩余空间",ex:"disk free。-h 易读格式，看每个分区用了多少、还剩多少。"},
+  {id:136,t:"cmd",term:"du -sh dir",cn:"查看目录占用大小",ex:"disk usage。-s 只看总和，-h 易读。du -sh * 列出各项大小。"},
+  {id:137,t:"cmd",term:"lsblk",cn:"列出磁盘和分区",ex:"list block devices，树状显示硬盘、U盘及挂载点。"},
+
+  // ── 压缩与解压 ──
+  {id:138,t:"cmd",term:"tar -xzf x.tar.gz",cn:"解压 tar.gz 压缩包",ex:"x解压 z处理gz f指定文件。压缩用 tar -czf 名.tar.gz 目录。"},
+  {id:139,t:"cmd",term:"unzip x.zip",cn:"解压 zip 文件",ex:"-d 指定解压到哪个目录。压缩用 zip -r 名.zip 目录。"},
+
+  // ── 网络下载 ──
+  {id:140,t:"cmd",term:"wget URL",cn:"从网址下载文件",ex:"直接把链接的文件下载到当前目录，支持断点续传(-c)。"},
+  {id:141,t:"cmd",term:"curl URL",cn:"请求网址 / 调试接口",ex:"-O 保存为文件，常用来测试 API，比 wget 更灵活。"},
+  {id:142,t:"cmd",term:"ping host",cn:"测试网络是否连通",ex:"如 ping google.com，看能否连上、延迟多少，Ctrl+C 停止。"},
+  {id:143,t:"cmd",term:"ip addr",cn:"查看本机 IP 地址",ex:"显示网卡和IP。老命令是 ifconfig（可能需安装）。"},
+  {id:144,t:"cmd",term:"ssh user@host",cn:"远程登录另一台机器",ex:"secure shell，连服务器用，如 ssh kang@192.168.1.5。"},
+
+  // ── 实用技巧 ──
+  {id:145,t:"cmd",term:"man cmd",cn:"查看命令的完整手册",ex:"manual。如 man ls 看 ls 所有用法，按 q 退出。"},
+  {id:146,t:"cmd",term:"history",cn:"查看用过的历史命令",ex:"!100 重新执行第100条，Ctrl+R 可搜索历史命令。"},
+  {id:147,t:"cmd",term:"echo $PATH",cn:"显示环境变量",ex:"echo 打印内容，$PATH 是系统查找命令的路径列表。"},
+  {id:148,t:"cmd",term:"export VAR=val",cn:"设置环境变量",ex:"如 export API_KEY=abc，当前终端会话有效。"},
+  {id:149,t:"cmd",term:"clear",cn:"清空终端屏幕",ex:"等同快捷键 Ctrl+L，让屏幕干净。"},
+  {id:150,t:"cmd",term:"| (管道)",cn:"把上个命令结果传给下个",ex:"如 ps aux | grep python，前者输出作为后者输入，组合威力大。"},
+
+  // ═══ AI 工具常见英文短语（只需看懂意思）═══
+  // ── 额度 / 限制类 ──
+  {id:601,t:"phrase",term:"Upgrade for more usage",cn:"升级以获得更多用量",ex:"提示你当前额度不够，付费升级可用更多。"},
+  {id:602,t:"phrase",term:"Usage limit reached",cn:"已达到使用上限",ex:"这段时间的额度用完了，需等待或升级。"},
+  {id:603,t:"phrase",term:"You've reached your limit",cn:"你已达到上限",ex:"同上，配额用尽。"},
+  {id:604,t:"phrase",term:"Rate limit exceeded",cn:"超出请求频率限制",ex:"操作太频繁，稍等一会再试。"},
+  {id:605,t:"phrase",term:"Quota exceeded",cn:"超出配额",ex:"用量超过了允许的额度。"},
+  {id:606,t:"phrase",term:"Out of credits",cn:"额度 / 点数用完了",ex:"需要充值或升级才能继续。"},
+  {id:607,t:"phrase",term:"Try again later",cn:"请稍后再试",ex:"服务繁忙或受限时常见。"},
+  {id:608,t:"phrase",term:"Resets in 5 hours",cn:"5 小时后重置",ex:"额度会在倒计时后恢复。"},
+  {id:609,t:"phrase",term:"Upgrade to Pro",cn:"升级到专业版",ex:"引导你购买更高套餐。"},
+  {id:610,t:"phrase",term:"Your free trial has ended",cn:"你的免费试用已结束",ex:"试用期到了，需付费继续。"},
+
+  // ── 操作 / 状态类 ──
+  {id:611,t:"phrase",term:"Generating response...",cn:"正在生成回复…",ex:"AI 正在思考输出中。"},
+  {id:612,t:"phrase",term:"Thinking...",cn:"思考中…",ex:"模型正在处理你的请求。"},
+  {id:613,t:"phrase",term:"Something went wrong",cn:"出错了 / 出了点问题",ex:"通用错误提示，可重试。"},
+  {id:614,t:"phrase",term:"Failed to generate",cn:"生成失败",ex:"这次没成功，点重试。"},
+  {id:615,t:"phrase",term:"Please try again",cn:"请重试",ex:"操作失败后的提示。"},
+  {id:616,t:"phrase",term:"Network error",cn:"网络错误",ex:"连接有问题，检查网络。"},
+  {id:617,t:"phrase",term:"Connection lost",cn:"连接已断开",ex:"和服务器失去连接。"},
+  {id:618,t:"phrase",term:"Copied to clipboard",cn:"已复制到剪贴板",ex:"点复制后出现的提示。"},
+  {id:619,t:"phrase",term:"Saved successfully",cn:"保存成功",ex:"操作完成的确认。"},
+  {id:620,t:"phrase",term:"Changes applied",cn:"改动已应用",ex:"修改已生效。"},
+  {id:621,t:"phrase",term:"No results found",cn:"未找到结果",ex:"搜索没有匹配项。"},
+  {id:622,t:"phrase",term:"Loading, please wait",cn:"加载中，请稍候",ex:"内容正在载入。"},
+
+  // ── 账户 / 权限类 ──
+  {id:623,t:"phrase",term:"Sign in to continue",cn:"登录后继续",ex:"需要先登录才能用。"},
+  {id:624,t:"phrase",term:"Session expired",cn:"会话已过期",ex:"登录状态超时，需重新登录。"},
+  {id:625,t:"phrase",term:"Invalid API key",cn:"API 密钥无效",ex:"密钥填错或失效了。"},
+  {id:626,t:"phrase",term:"Permission denied",cn:"权限不足 / 被拒绝",ex:"没有执行该操作的权限。"},
+  {id:627,t:"phrase",term:"Access denied",cn:"拒绝访问",ex:"无权访问该资源。"},
+  {id:628,t:"phrase",term:"Verify your email",cn:"请验证你的邮箱",ex:"注册后常见的验证提示。"},
+
+  // ── 引导 / 提示类 ──
+  {id:629,t:"phrase",term:"Get started",cn:"开始使用 / 入门",ex:"新手引导按钮常见。"},
+  {id:630,t:"phrase",term:"Learn more",cn:"了解更多",ex:"点击查看更多说明。"},
+  {id:631,t:"phrase",term:"Coming soon",cn:"即将推出",ex:"功能还没上线。"},
+  {id:632,t:"phrase",term:"Beta",cn:"测试版（功能可能不稳定）",ex:"标记为测试阶段的功能。"},
+  {id:633,t:"phrase",term:"New",cn:"新功能",ex:"标记新上线的功能。"},
+  {id:634,t:"phrase",term:"Are you sure?",cn:"你确定吗？",ex:"执行重要操作前的确认。"},
+  {id:635,t:"phrase",term:"This action cannot be undone",cn:"此操作无法撤销",ex:"删除等危险操作的警告。"},
+  {id:636,t:"phrase",term:"Unsaved changes",cn:"有未保存的更改",ex:"提醒你先保存再离开。"},
+  {id:637,t:"phrase",term:"Powered by AI",cn:"由 AI 驱动",ex:"表明功能基于AI。"},
+  {id:638,t:"phrase",term:"AI can make mistakes",cn:"AI 可能会出错",ex:"提醒你核实AI的回答。"},
+  {id:639,t:"phrase",term:"Check important info",cn:"请核实重要信息",ex:"同上，别全信AI输出。"},
+  {id:640,t:"phrase",term:"How can I help you today?",cn:"今天我能帮你什么？",ex:"AI 助手的开场白。"}
+];
+
+
+
+/* ===== 间隔重复状态 (localStorage) ===== */
+const KEY = "ai_srs_v1";
+// 每张卡: {level:0-5, due:时间戳}  level越高复习间隔越长
+const INTERVALS = [0, 1, 2, 4, 8, 16]; // 单位:天(level对应)
+let srs = JSON.parse(localStorage.getItem(KEY) || "{}");
+function save(){ localStorage.setItem(KEY, JSON.stringify(srs)); }
+function now(){ return Date.now(); }
+function card(id){
+  if(!srs[id]) srs[id] = {level:0, due:0};
+  return srs[id];
+}
+function isDue(id){ return card(id).due <= now(); }
+
+/* 评价后更新: q=0忘了 1模糊 2记住 */
+function rate(id, q){
+  const c = card(id);
+  if(q===0) c.level = 0;
+  else if(q===1) c.level = Math.max(0, c.level); // 保持，间隔短
+  else c.level = Math.min(5, c.level+1);
+  const days = q===1 ? 0.3 : INTERVALS[c.level]; // 模糊→当天稍后再来
+  c.due = now() + days*24*60*60*1000;
+  save();
+}
+
+/* ===== 训练流程 ===== */
+let queue = [], cur = null, revealed = false;
+
+function buildQueue(){
+  queue = DATA.filter(d=>isDue(d.id))
+              .sort((a,b)=>card(a.id).due - card(b.id).due);
+}
+function nextCard(){
+  revealed = false;
+  if(queue.length===0){ buildQueue(); }
+  if(queue.length===0){ renderDone(); return; }
+  cur = queue.shift();
+  renderCard();
+}
+function renderCard(){
+  const isCmd = cur.t==='cmd';
+  const isPhrase = cur.t==='phrase';
+  const label = isCmd ? '命令' : (isPhrase ? '短语' : '英语');
+  const ask = isCmd ? '这个命令是做什么的？' : (isPhrase ? '这句话是什么意思？' : '它的中文意思是？');
+  const termCls = isCmd ? 'code' : (isPhrase ? 'phrase' : '');
+  const canSpeak = !isCmd; // 英语和短语可朗读
+  document.getElementById('learn-body').innerHTML = `
+    <div class="card" id="theCard">
+      <span class="tag ${cur.t}">${label}</span>
+      ${canSpeak?`<button class="spk" id="spkBtn" title="朗读">🔊</button>`:''}
+      <div class="q-term ${termCls}">${esc(cur.term)}</div>
+      <div class="ask" id="tapHint">👆 点卡片看答案</div>
+      <div class="sl-ok" id="slOk">⬆ 记住</div>
+      <div class="answer" id="ans">
+        <div class="a-cn">${esc(cur.cn)}</div>
+        <div class="a-ex">${esc(cur.ex)}${canSpeak?`<button class="spk-ex" id="spkExBtn" title="朗读例句">🔊</button>`:''}</div>
+      </div>
+      <div class="sl-no" id="slNo">忘记 ⬇</div>
+    </div>`;
+  document.getElementById('theCard').onclick = onCardTap;
+  if(canSpeak){
+    document.getElementById('spkBtn').onclick = (e)=>{ e.stopPropagation(); speak(cur.term); };
+    const exBtn = document.getElementById('spkExBtn');
+    if(exBtn) exBtn.onclick = (e)=>{ e.stopPropagation(); speak(cur.ex.split('｜')[0]); };
+  }
+  updateStats();
+}
+/* 朗读英文 */
+function speak(text){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US'; u.rate = 0.9;
+  speechSynthesis.speak(u);
+}
+/* 点卡片：未翻开→翻答案；已翻开→点上半=记住，下半=忘记 */
+function onCardTap(e){
+  if(!revealed){ reveal(); return; }
+  const cardEl = document.getElementById('theCard');
+  const rect = cardEl.getBoundingClientRect();
+  const y = (e.clientY!==undefined ? e.clientY : rect.top+rect.height/2) - rect.top;
+  if(y < rect.height/2) doRate(2);  // 上半 = 记住
+  else doRate(0);                   // 下半 = 忘记
+}
+function reveal(){
+  if(revealed) return;
+  revealed = true;
+  document.getElementById('ans').classList.add('show');
+  document.getElementById('tapHint').style.display='none';
+  document.getElementById('slOk').classList.add('show');
+  document.getElementById('slNo').classList.add('show');
+  if(cur.t!=='cmd') speak(cur.term); // 翻开自动朗读
+}
+function doRate(q){
+  rate(cur.id, q);
+  if(q===1) queue.push(cur); // 模糊的本轮稍后再出现
+  nextCard();
+}
+function renderDone(){
+  document.getElementById('learn-body').innerHTML = `
+    <div class="done-msg">
+      <div class="big">🎉</div>
+      <div>太棒了！当前没有需要复习的卡片。</div>
+      <div style="font-size:.82rem;margin-top:6px;">记牢的卡片会过几天再回来考你。</div>
+      <button onclick="forceReview()">再随机练 10 张</button>
+    </div>`;
+  updateStats();
+}
+function forceReview(){
+  queue = [...DATA].sort(()=>Math.random()-0.5).slice(0,10);
+  nextCard();
+}
+
+function updateStats(){
+  const due = DATA.filter(d=>isDue(d.id)).length;
+  const ok = DATA.filter(d=>card(d.id).level>=4).length;
+  document.getElementById('st-due').textContent = due;
+  document.getElementById('st-ok').textContent = ok;
+  document.getElementById('st-all').textContent = DATA.length;
+  const mastered = DATA.filter(d=>card(d.id).level>0).length;
+  document.getElementById('pbar').style.width = (ok/DATA.length*100)+'%';
+}
+
+/* ===== 进度页 ===== */
+function renderProg(){
+  const groups = {en:{name:"AI 英语",items:DATA.filter(d=>d.t==='en')},
+                  phrase:{name:"AI 短语 / 提示语",items:DATA.filter(d=>d.t==='phrase')},
+                  cmd:{name:"Ubuntu 命令",items:DATA.filter(d=>d.t==='cmd')}};
+  let html='';
+  for(const g of Object.values(groups)){
+    const total=g.items.length;
+    const ok=g.items.filter(d=>card(d.id).level>=4).length;
+    const mid=g.items.filter(d=>{const l=card(d.id).level;return l>=1&&l<4;}).length;
+    const nw=total-ok-mid;
+    html+=`<div class="prog-card"><h3>${g.name} (${ok}/${total} 已掌握)</h3>
+      <div class="bar">
+        ${ok?`<span class="seg-ok" style="width:${ok/total*100}%">${ok}</span>`:''}
+        ${mid?`<span class="seg-mid" style="width:${mid/total*100}%">${mid}</span>`:''}
+        ${nw?`<span class="seg-new" style="width:${nw/total*100}%">${nw}</span>`:''}
+      </div>
+      <div class="legend">
+        <span><i class="seg-ok" style="background:#16a34a"></i>已掌握</span>
+        <span><i class="seg-mid" style="background:#d97706"></i>学习中</span>
+        <span><i class="seg-new" style="background:#475569"></i>未学</span>
+      </div></div>`;
+  }
+  html+=`<button class="reset" onclick="resetAll()">⚠️ 清空所有学习进度</button>`;
+  document.getElementById('prog').innerHTML=html;
+}
+function resetAll(){
+  if(confirm('确定清空所有学习进度？此操作无法撤销。')){
+    srs={}; save(); updateStats(); renderProg(); showToast('进度已清空');
+  }
+}
+
+/* ===== 速查页 ===== */
+const searchInput=document.getElementById('search');
+function renderLook(){
+  const kw=searchInput.value.trim().toLowerCase();
+  const list=DATA.filter(d=>!kw||(d.term+d.cn+d.ex).toLowerCase().includes(kw));
+  document.getElementById('look-list').innerHTML = list.length? list.map(d=>`
+    <div class="item"><div class="h">
+      <span class="term ${d.t==='cmd'?'code':''}">${esc(d.term)}</span></div>
+      <div class="cn">${esc(d.cn)}</div><div class="ex">${esc(d.ex)}</div>
+    </div>`).join('') : '<div style="text-align:center;color:#64748b;margin-top:30px;">没找到 😶</div>';
+}
+searchInput.addEventListener('input', renderLook);
+
+/* ===== 通用 ===== */
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1400);}
+
+document.querySelectorAll('.mbtn').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('.mbtn').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById(b.dataset.s).classList.add('active');
+    if(b.dataset.s==='prog') renderProg();
+    if(b.dataset.s==='look') renderLook();
+  };
+});
+
+/* 启动 */
+buildQueue();
+nextCard();
+</script>
+</body>
+</html>
